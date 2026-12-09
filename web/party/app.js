@@ -41,6 +41,11 @@ import { PAGES, backWord, chatOffered, gameOf, hostLine, pageOf, pageTitle, part
 import { LOST_AFTER_MS, awayHost, briefLine, fineLine, hostNote, hostPassed, linkState, linkWords, offLine, troubles } from './lib/states.js';
 
 const $ = (id) => document.getElementById(id);
+/** Concept K proposals named in the address (?concept=a,b), never kept (see "Concept K proposals" below). */
+const CONCEPTS = new Set((new URLSearchParams(location.search).get('concept') || '').split(',').map((c) => c.trim()).filter(Boolean));
+/** Proposal "ux": Avrana Media's components and layouts carried to Party (the title sheet, quiet cards, a
+ * "See all" card, a bar whose place names itself, a words-only toolbar). docs/design/proposals/2026-12-09-media-ux.md */
+const UX = CONCEPTS.has('ux');
 // "This phone" list, most useful first. Labels come from the catalog (contracts/capabilities.v0.json).
 const PHONE_CHECKS = ['secure_context', 'webrtc', 'video.h264', 'wake_lock', 'web_audio', 'gamepad', 'vibration'];
 const ESSENTIAL = ['secure_context', 'webrtc', 'video.h264'];
@@ -207,15 +212,27 @@ const spoken = ({ game, note }, people) => [game.name,
  * on the same cover. */
 const gameLink = (game) => ({ href: '#game/' + game.id, onclick: (event) => openFrom(event, game.id) });
 
+/** Proposal "ux", Media's quiet card: art, then two lines (the name; who plays and where it is seen),
+ * no badge on the art. What stands in the way is still said, in words with a mark, under them: the
+ * fit for the people here when it does not fit, else the title's own note. */
+function quietLines(entry, people, seats = true) {
+  const { game, note } = entry;
+  const mark = seatsMark(game, people), screen = screenText(game);
+  const facts = [mark.ok || !seats ? playersText(game.players) : null, screen.text].filter(Boolean).join(' · ');
+  const fitWarn = seats && !mark.ok ? { icon: 'triangle-alert', text: seatsPhrase(game, people) } : null;
+  return [h('span', { class: 't', text: game.name }), h('span', { class: 'm', text: facts }), warnLine(note || fitWarn, 'm warn')];
+}
+
 /** A cover on a shelf. It opens the game's page; it never starts one. */
 function tile(entry, people, { seats = true, meta = true } = {}) {
   const { game, note } = entry;
   return h('li', {}, h('a', { class: 'avrana-tile', 'data-game': game.id, 'data-note': note ? note.kind : null,
     'aria-label': spoken(entry, people), ...gameLink(game) },
-  tileCover(game, seats ? seatsMark(game, people) : null),
-  h('span', { class: 't', text: game.name }),
-  meta ? h('span', { class: 'm', text: screenText(game).text }) : null,
-  warnLine(note, 'm warn')));
+  ...(UX ? [tileCover(game, null), ...quietLines(entry, people, seats)] : [
+    tileCover(game, seats ? seatsMark(game, people) : null),
+    h('span', { class: 't', text: game.name }),
+    meta ? h('span', { class: 'm', text: screenText(game).text }) : null,
+    warnLine(note, 'm warn')])));
 }
 
 /** The same title as a row of the list, with its sentence and its facts in words. */
@@ -713,6 +730,7 @@ function renderHome() {
 const SHEETS = ['social', 'about-limited', 'lib-filters', 'lib-views', 'leave'];
 function closeSheets() {
   for (const id of SHEETS) if ($(id).open) $(id).close();
+  if (UX && $('preview-sheet').open) closePreview(false);
   if ($('rules').open) $('rules').close();
 }
 
@@ -1453,7 +1471,7 @@ function renderShelf(entries, shelf, people) {
   $('lib-view').setAttribute('aria-label', 'View: ' + VIEW_NAMES[state.libView].toLowerCase());
   if ($('lib-view').dataset.shown !== state.libView) {
     $('lib-view').dataset.shown = state.libView;
-    $('lib-view').replaceChildren(icon(VIEW_ICONS[state.libView]));
+    $('lib-view').replaceChildren(icon(VIEW_ICONS[state.libView]), h('span', { class: 'w', text: 'View' }));
   }
 }
 
@@ -1508,9 +1526,10 @@ function renderHomeShelves(entries, shelves, people) {
   }
   sync($('home-actions'), just ? justActions(game) : stageActions(game));
   $('home-great-h').textContent = shelves.title;
-  const great = shelves.great.filter((g) => g.id !== game.id);   // (the game on the stage is not on the rail too)
+  const fits = shelves.great.filter((g) => g.id !== game.id);    // (the game on the stage is not on the rail too)
+  const great = UX ? fits.slice(0, 12) : fits;                  // (Media: a rail holds 12 at most, then See all)
   $('home-great-sec').hidden = !great.length;                // never a heading over nothing
-  sync($('home-great'), great.map((g) => card(of(g), people, 'great')));
+  sync($('home-great'), [...great.map((g) => card(of(g), people, 'great')), UX && great.length && entries.size > great.length + 1 ? seeAllCard() : null].filter(Boolean));
   $('home-recent-sec').hidden = !shelves.played.length;
   sync($('home-recent'), shelves.played.map((g) => card(of(g), people, 'recent', false)));
   // a preview whose cover is no longer where it was opened (the lead changed, the game left the
@@ -1597,12 +1616,19 @@ function card(entry, people, rail, seats = true) {
   const { game, note } = entry;
   const open = Boolean(state.preview && state.preview.id === game.id && state.preview.from === rail);
   return h('li', {}, h('button', { type: 'button', class: 'avrana-card', 'data-game': game.id, 'data-note': note ? note.kind : null,
-    'aria-label': spoken(entry, people), 'aria-expanded': String(open), 'aria-controls': 'home-preview',
+    'aria-label': spoken(entry, people), ...(UX ? { 'aria-haspopup': 'dialog' } : { 'aria-expanded': String(open), 'aria-controls': 'home-preview' }),
     onclick: () => togglePreview(game.id, rail) },
-  tileCover(game, seats ? seatsMark(game, people) : null, 'tall'),
-  h('span', { class: 't', text: game.name }),
-  h('span', { class: 'm', text: screenText(game).text }),
-  warnLine(note, 'm warn')));
+  ...(UX ? [tileCover(game, null, 'tall'), ...quietLines(entry, people, seats)] : [
+    tileCover(game, seats ? seatsMark(game, people) : null, 'tall'),
+    h('span', { class: 't', text: game.name }),
+    h('span', { class: 'm', text: screenText(game).text }),
+    warnLine(note, 'm warn')])));
+}
+
+/** Proposal "ux": Media's "See all" card at the end of a rail that holds fewer titles than the Library. */
+function seeAllCard() {
+  return h('li', { class: 'see-all' }, h('a', { class: 'avrana-card avrana-seeall', href: '#library' },
+    h('span', { class: 'avrana-cover tall' }, icon('arrow-right')), h('span', { class: 't', text: 'See all' }), h('span', { class: 'm', text: '' })));
 }
 
 // (only "ready" is a check mark: a limited or unverified answer says so, and never stands in the way)
@@ -1655,17 +1681,24 @@ function renderPreview(entries, people) {
   const entry = open && entries.get(open.id);
   if (!entry) {
     state.preview = null;
+    if (UX && $('preview-sheet').open) $('preview-sheet').close();
     panel.hidden = true;
     panel.replaceChildren();
     $('home-actions').inert = false;
     delete $('home-actions').dataset.dim;
     return;
   }
-  const after = open.from === 'stage' ? $('home-top') : $('home-' + open.from);
-  if (panel.previousElementSibling !== after) after.after(panel);
+  if (UX) {
+    // Media's title sheet: the facts rise over the page as a modal sheet, not in place
+    if (panel.parentElement !== $('preview-sheet')) $('preview-sheet').append(panel);
+  } else {
+    const after = open.from === 'stage' ? $('home-top') : $('home-' + open.from);
+    if (panel.previousElementSibling !== after) after.after(panel);
+  }
   panel.dataset.id = entry.game.id;
   panel.hidden = false;
   sync(panel, previewNodes(entry, people));
+  if (UX && !$('preview-sheet').open) $('preview-sheet').showModal();
   // one primary action at a time: the stage's own are dimmed and put out of reach meanwhile
   $('home-actions').inert = true;
   $('home-actions').dataset.dim = '';
@@ -1690,7 +1723,7 @@ function togglePreview(id, from) {
   flight(art, () => { state.preview = { id, from }; delete state.previewNext; renderGames(false); }, () => $('home-preview').querySelector('.thumb .avrana-cover'))
     .then(() => {
       $('preview-title')?.focus({ preventScroll: true });
-      $('home-preview').scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
+      if (!UX) $('home-preview').scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
     });
 }
 
@@ -1720,13 +1753,13 @@ function enter(el) {
 
 /** Concept K proposals, from the address only and never kept, and said on screen while one is on:
  * ?concept=motion runs tier 3 at AVR-704's 600 ms; ?concept=shape draws Shape v2 and matte chrome,
- * the visual decisions Avrana Media made after Concept K (docs/UI-DESIGN-SYSTEM.md). Both may be on
- * (?concept=motion,shape). */
-const CONCEPTS = new Set((new URLSearchParams(location.search).get('concept') || '').split(',').map((c) => c.trim()).filter(Boolean));
+ * the visual decisions Avrana Media made after Concept K; ?concept=ux, Media's components and layouts
+ * (docs/UI-DESIGN-SYSTEM.md). Any may be on together (?concept=shape,ux). */
 {
   const on = [];
   if (CONCEPTS.has('motion')) { document.documentElement.dataset.concept = 'motion'; on.push('motion 600 ms'); }
   if (CONCEPTS.has('shape')) { document.documentElement.dataset.shape = 'v2'; on.push('shape v2'); }
+  if (UX) { document.documentElement.dataset.ux = 'on'; on.push('media ux'); }
   if (on.length) {
     $('concept-badge').textContent = `Proposal · ${on.join(' · ')}`;
     $('concept-badge').hidden = false;
@@ -2111,6 +2144,17 @@ $('about-done').onclick = () => $('about-limited').close();
 // A tap outside either one closes it (the dialog element itself is only its backdrop and edge).
 for (const id of SHEETS)
   $(id).addEventListener('click', (event) => { if (event.target === $(id)) $(id).close(); });
+// Proposal "ux": the title sheet closes as the preview always has (Escape, a tap outside, its Close),
+// and focus goes back to the cover that opened it.
+if (UX) {
+  $('preview-sheet').addEventListener('cancel', (event) => { event.preventDefault(); closePreview(true); });
+  $('preview-sheet').addEventListener('click', (event) => { if (event.target === $('preview-sheet')) closePreview(true); });
+  // Media's words-only toolbar: Filters and View leave the top-right capsule for a row of words over
+  // the shelf; the same buttons, so their sheets, counts and names are unchanged.
+  const bar = h('div', { id: 'lib-words', class: 'avrana-wordbar', role: 'group', 'aria-label': 'Arrange' });
+  bar.append($('lib-filter'), $('lib-view'));
+  $('game-views').after(bar);
+}
 $('home-name').onclick = () => openProfile();
 window.addEventListener('hashchange', () => {
   if (location.hash === '#diag') { location.replace('diag/'); return; }

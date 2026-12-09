@@ -17,7 +17,10 @@ from html.parser import HTMLParser
 from avrana import REPO_ROOT
 
 PAGE = (REPO_ROOT / 'arcade' / 'index.html').read_text(encoding='utf-8')
-SHELL_CSS = (REPO_ROOT / 'web' / 'src' / 'party.css').read_text(encoding='utf-8')
+# The shell's shipped tokens: rules scoped to a default-off proposal (:root[data-shape="v2"], :root[data-ux="on"],
+# switched on only by ?concept=) re-point some tokens and are not what the arcade page follows.
+PROPOSAL = re.compile(r':root\[data-(?:shape|ux)="[^"]*"\][^{]*\{[^}]*\}', re.S)
+SHELL_CSS = PROPOSAL.sub('', (REPO_ROOT / 'web' / 'src' / 'party.css').read_text(encoding='utf-8'))
 SHELL_ICONS = (REPO_ROOT / 'web' / 'party' / 'lib' / 'icons.js').read_text(encoding='utf-8')
 LUCIDE = REPO_ROOT / 'node_modules' / 'lucide-static' / 'icons'     # present after npm ci, as in CI
 

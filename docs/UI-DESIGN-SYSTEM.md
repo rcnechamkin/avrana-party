@@ -122,6 +122,22 @@ screenshots and what is left out). With `?concept=shape`, `<html data-shape="v2"
 
 Checked by `tests/offline/shape.spec.ts`. Not checked on a phone.
 
+### Proposal: Media's components and layouts (`?concept=ux`, default off)
+
+The other half of the 2026-12-09 proposal ([the proposal](design/proposals/2026-12-09-media-ux.md)): Media's
+patterns for how things work, not only how they look. `<html data-ux="on">`, `UX` in `app.js`.
+
+- **Title sheet:** a cover or Preview opens the game's facts in a modal sheet (`#preview-sheet`), not in place.
+- **Quiet cards:** art and two lines (name; "2–6 players · Phone only"), no corner badge; a fit that does
+  not suit the party is said in words under them.
+- **Rails:** at most 12, then a See all card to the Library.
+- **The bar** draws only the current place's word. Every tab keeps its accessible name.
+- **The Library's toolbar** is words: Filters and View under the tabs.
+- **One accent button:** the main action is purple. Facts are a line of words, not chips. No spinner or
+  shimmer. 40px icon circles in grouped rows. The profile editor is not boxed.
+
+Checked by `tests/offline/ux.spec.ts`. Not checked on a phone.
+
 ## Components
 
 daisyUI where it is semantic (`btn`, `input`, `select`, `file-input`, `range`, `loading`,

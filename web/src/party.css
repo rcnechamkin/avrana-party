@@ -1213,3 +1213,74 @@
 
 /* No coloured glow: the connection dot is a dot, beside its words. */
 :root[data-shape="v2"] .avrana-status[data-state="ok"] .dot { box-shadow: none; }
+
+/* ---- Proposal: Avrana Media's components and layouts (?concept=ux, default off) ------------------
+   docs/design/proposals/2026-12-09-media-ux.md. The behaviour lives in app.js behind `UX`; these rules
+   are scoped to :root[data-ux="on"], so with the proposal off nothing here matches. Works with or
+   without ?concept=shape. Media sources: DESIGN.md "Media cards and rails", "Title sheet", "Shell"
+   (L5: the place names itself), "Library" (a words-only toolbar), "States" (never a spinner or shimmer),
+   "Grouped rows" (40px icon circles), and the accent button (Home UX pass 3, 2026-11-04). */
+
+/* Words that only the proposal shows. */
+.avrana-utility .w, .avrana-wordbar .w { display: none; }
+:root[data-ux="on"] .avrana-wordbar .w { display: inline; }
+
+/* The title sheet: a game's facts rise over the page as a modal sheet (Media MK-7b), the same nodes
+   as the in-place preview. The sheet scrolls on its own; the page behind stays put. */
+:root[data-ux="on"] .avrana-titlesheet { max-height: min(88dvh, 44rem); }
+:root[data-ux="on"] .avrana-titlesheet > .avrana-preview {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 20px 16px 16px;
+  border: 0; border-radius: 0; background: none;
+}
+
+/* One accent button per view (Media, 2026-11-04): the region's main action wears the accent, Party's
+   purple, with ink words (8.8:1). Every other button stays outlined or quiet. */
+:root[data-ux="on"] { --color-primary: var(--color-purple); --color-primary-content: var(--color-ink); }
+
+/* Facts are words on one line, not chips (Media: no pills, no chips): "Phone only · Your cards stay private". */
+:root[data-ux="on"] .avrana-chips { gap: 0 0.375rem; }
+:root[data-ux="on"] .avrana-chips > li { padding: 0; border: 0; color: var(--color-stone); }
+:root[data-ux="on"] .avrana-chips > li + li::before { content: "· "; color: var(--color-ash); }
+:root[data-ux="on"] .avrana-chips > li.warn { color: var(--color-warning); }
+
+/* The bar names only the place you are in (Media L5, H3): the others are icons, their names kept for
+   screen readers, so a tab's accessible name is unchanged. */
+:root[data-ux="on"] .avrana-nav a:not([aria-current]) .w {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+:root[data-ux="on"] .avrana-nav a[aria-current] { font-size: min(var(--text-supporting), 15px); }
+
+/* Rails: the "See all" card ends the rail and replaces the heading's link; both shelves take the shelf role. */
+:root[data-ux="on"] #home-great-sec > .avrana-textlink { display: none; }
+:root[data-ux="on"] #home-recent-sec .avrana-sec h2 { font-size: var(--text-shelf); font-weight: 400; letter-spacing: -0.01em; }
+:root[data-ux="on"] .avrana-seeall { text-decoration: none; }
+:root[data-ux="on"] .avrana-seeall .avrana-cover { background: var(--color-raised); color: var(--color-cream); }
+:root[data-ux="on"] .avrana-seeall .avrana-cover .avrana-icon { width: 28%; height: 28%; }
+/* Media's quiet card: one line each, with an ellipsis; the full words stay in the card's accessible name */
+:root[data-ux="on"] :is(.avrana-card, .avrana-tile) > :is(.t, .m) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a card's second line keeps its room when empty, so a row of cards lines up */
+:root[data-ux="on"] :is(.avrana-card, .avrana-tile) > .m:empty::before { content: "\00a0"; }
+
+/* The Library's toolbar is words (Media Library 2.1): Filters and View, each opening its sheet. */
+:root[data-ux="on"] .avrana-wordbar { display: flex; flex-wrap: wrap; gap: 0 0.5rem; margin: -0.25rem 0 0.25rem; padding: 0 0.5rem; }
+:root[data-ux="on"] .avrana-wordbar > button {
+  position: relative; min-height: 44px; display: inline-flex; align-items: center; gap: 0.375rem; padding: 0 0.5rem;
+  color: var(--color-stone); font-size: var(--text-body); font-weight: 500; cursor: pointer; border-radius: var(--radius-field);
+}
+:root[data-ux="on"] .avrana-wordbar > button:hover { color: var(--color-cream); }
+:root[data-ux="on"] .avrana-wordbar > button .avrana-icon { width: 18px; height: 18px; vertical-align: 0; }
+:root[data-ux="on"] .avrana-wordbar .count { position: static; min-width: 0; height: auto; padding: 0; background: none; color: var(--color-cream); font-size: var(--text-body); line-height: inherit; }
+:root[data-ux="on"] .avrana-wordbar .count::before { content: "· "; color: var(--color-stone); }
+
+/* States: never a spinner or a shimmer. The connection line is words; what is loading is a solid
+   raised frame that pulses three times and rests. Reduce Motion stops the pulse (the base rule). */
+:root[data-ux="on"] .avrana-status .spin { display: none; }
+:root[data-ux="on"] .skeleton { background: var(--color-raised); background-image: none; animation: avrana-ux-pulse 1.2s ease-in-out 3; }
+@keyframes avrana-ux-pulse { 50% { opacity: 0.55; } }
+
+/* Grouped rows: the icon in a 40px circle (Media's krow-ic). */
+:root[data-ux="on"] :is(.avrana-group, .avrana-panel) .well { width: 40px; height: 40px; }
+
+/* Me's profile editor sits on the page, not in a box (Media: no boxes in boxes). */
+:root[data-ux="on"] #profile { background: none; border: 0; }
+:root[data-ux="on"] #profile > div { padding-inline: 0; }
