@@ -1718,12 +1718,19 @@ function enter(el) {
   setTimeout(() => done(), 1500);
 }
 
-/** Concept K proposals, from the address only and never kept: ?concept=motion runs tier 3 at
- * AVR-704's 600 ms, and says "Proposal" on screen while it does. */
+/** Concept K proposals, from the address only and never kept, and said on screen while one is on:
+ * ?concept=motion runs tier 3 at AVR-704's 600 ms; ?concept=shape draws Shape v2 and matte chrome,
+ * the visual decisions Avrana Media made after Concept K (docs/UI-DESIGN-SYSTEM.md). Both may be on
+ * (?concept=motion,shape). */
 const CONCEPTS = new Set((new URLSearchParams(location.search).get('concept') || '').split(',').map((c) => c.trim()).filter(Boolean));
-if (CONCEPTS.has('motion')) {
-  document.documentElement.dataset.concept = 'motion';
-  $('concept-badge').hidden = false;
+{
+  const on = [];
+  if (CONCEPTS.has('motion')) { document.documentElement.dataset.concept = 'motion'; on.push('motion 600 ms'); }
+  if (CONCEPTS.has('shape')) { document.documentElement.dataset.shape = 'v2'; on.push('shape v2'); }
+  if (on.length) {
+    $('concept-badge').textContent = `Proposal · ${on.join(' · ')}`;
+    $('concept-badge').hidden = false;
+  }
 }
 
 /** A cover's art flies to where the same game is drawn next (a same-document View Transition with

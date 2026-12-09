@@ -103,6 +103,25 @@ remain what markup uses; these are aliases plus the few the design adds.
 Contrast on the new ground (WCAG 2): `cream` 15.6:1, `stone` 8.2:1, `ash` 5.6:1, `control` 3.6:1,
 `purple` 8.8:1, `warning` 10.2:1, `error` 7.7:1.
 
+### Proposal: Shape v2 and matte chrome (`?concept=shape`, default off)
+
+The visual decisions Avrana Media made after both products adopted Concept K, carried over as Party's own
+proposal (2026-12-09; [the proposal](design/proposals/2026-12-09-shape-v2-matte.md) has the lineage, the
+screenshots and what is left out). With `?concept=shape`, `<html data-shape="v2">` turns on one block at the end of
+`party.css`, and the Proposal mark says so on screen. With it off, nothing above changes.
+
+- **One corner scale by role:** `--r-cover` 4 (covers, tags, counts), `--r-inner` 8 (anything you tap,
+  anything inside a panel), `--r-panel` 12 (panels, grouped lists, the preview), `--r-shell` 20 (the bar,
+  sheets, the drawer). No pills. Circles only for faces, dots and marks.
+- **Matte, not glass:** the bar, the utility and the Home button are opaque with a hairline and a soft
+  shadow. The lens is a raised piece.
+- **Panels on a shade:** no outline, on `raised`. Fields, outlined buttons, notices and forced colours keep
+  their edges.
+- **Text tabs:** `avrana-tabs` are words, the chosen one Cream over a 2px purple rule.
+- **Focus is Cream.** Purple marks only what is chosen. No coloured glow.
+
+Checked by `tests/offline/shape.spec.ts`. Not checked on a phone.
+
 ## Components
 
 daisyUI where it is semantic (`btn`, `input`, `select`, `file-input`, `range`, `loading`,
