@@ -1118,3 +1118,169 @@
 /* The Library's two square controls are edged like the field beside them: one row of controls. */
 .avrana-tools > .btn { border-color: var(--color-control); }
 .avrana-tools > .btn:hover { background: var(--color-select); }
+
+/* ---- Proposal: Shape v2 and matte chrome (?concept=shape, default off) ---------------------------
+   Carries over the visual decisions Avrana Media made after Party adopted Concept K (2026-10-21), as
+   Party's own proposal for the owner to judge; docs/UI-DESIGN-SYSTEM.md, "Proposal: Shape v2 and
+   matte chrome". The sources, in Media's repository: docs/design/DESIGN.md ("Not AI-slop", "Shape,
+   glass and motion", the Accent Rule), docs/design/shape-v2/README.md (owner, 2026-11-13) and
+   docs/design/navigation/README.md (the matte L5 bar, owner, 2026-11-12).
+   - One corner scale by role: 4 pictures and marks, 8 anything you tap or anything inside a panel,
+     12 panels and cards, 20 the bar, sheets and the drawer. Nothing you tap below 8; an inner corner
+     never larger than its parent's less the padding. No pills; circles only for faces, dots and marks.
+   - Matte, opaque chrome: no backdrop blur, no gloss, no rim. Media's owner moved away from glass
+     ("trying too hard to be Liquid Glass"). The bar keeps Party's lens, drawn as a raised piece.
+   - Panels lose their outline and stand on a shade (raised); warnings, fields, outlined buttons and
+     forced colours keep their edges. Rules between rows stay.
+   - Purple marks what is chosen only; the focus ring is cream, as on Media.
+   - No coloured glow (the connection dot).
+   Every rule is scoped to :root[data-shape="v2"], so with the proposal off nothing here matches. */
+:root[data-shape="v2"] {
+  --r-cover: 4px;    /* covers and pictures at every size, tags, counts, small marks */
+  --r-inner: 8px;    /* anything you tap; anything inside a panel */
+  --r-panel: 12px;   /* panels, grouped lists, the preview, the stage on a wide screen */
+  --r-shell: 20px;   /* the bar, sheets, the drawer */
+  --panel: var(--color-raised);
+  --radius-preview: var(--r-panel);
+  --radius-panel: var(--r-panel);
+  --radius-button: var(--r-inner);
+  --radius-control: var(--r-inner);
+  --radius-chip: var(--r-cover);
+  --radius-selector: var(--r-cover);
+  --radius-field: var(--r-inner);
+  --radius-box: var(--r-panel);
+}
+/* Focus is cream, after a key (:focus-visible), like Media; purple is kept for what is chosen. */
+:root[data-shape="v2"] :focus-visible,
+:root[data-shape="v2"] :is(.input:focus-within, .input:focus, .select:focus, .file-input:focus-within) { outline-color: var(--color-cream); }
+
+/* Matte chrome: the three floating controls are opaque, with a hairline and a soft shadow. */
+:root[data-shape="v2"] .avrana-glass {
+  background: #1c1c1f; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 24px rgb(0 0 0 / 0.5);
+}
+:root[data-shape="v2"] .avrana-glass::before { content: none; }
+:root[data-shape="v2"] .avrana-lens {
+  background: #28282c; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 6px 14px rgb(0 0 0 / 0.45);
+}
+@media (prefers-contrast: more) {
+  :root[data-shape="v2"] .avrana-glass { box-shadow: 0 0 0 1px var(--color-line-strong); }
+  :root[data-shape="v2"] .avrana-lens { box-shadow: 0 0 0 1px var(--color-control); }
+}
+:root[data-shape="v2"] .avrana-nav { border-radius: var(--r-shell); }
+/* the piece and the tabs: 20 less the bar's 6 px padding leaves 14; the scale's 12 sits inside it */
+:root[data-shape="v2"] :is(.avrana-nav a, .avrana-nav > .avrana-lens) { border-radius: var(--r-panel); }
+:root[data-shape="v2"] :is(.avrana-utility, .avrana-utility > button, .avrana-homebtn, .avrana-preview .close) { border-radius: var(--r-inner); }
+
+/* Pictures: 4 at every size. */
+:root[data-shape="v2"] :is(.avrana-cover, .avrana-cover.tall, .avrana-preview .thumb .avrana-cover, .avrana-panel .thumb, .avrana-loading .avrana-grid .skeleton) { border-radius: var(--r-cover); }
+:root[data-shape="v2"] .avrana-cover.stage { border-radius: 0; }
+/* the focus ring around a cover follows the cover's corner, not the tile's */
+:root[data-shape="v2"] :is(.avrana-tile, .avrana-card) { border-radius: var(--r-cover); }
+
+/* No pills: counts, tags and the proposal mark are small rectangles. */
+:root[data-shape="v2"] :is(.avrana-utility .count, .avrana-proposal, .avrana-tag) { border-radius: var(--r-cover); }
+:root[data-shape="v2"] :is(.avrana-nav .unread, .avrana-list .unread, .avrana-tabs .unread) { border-radius: var(--r-cover); }
+
+/* Panels stand on a shade, with no outline. */
+:root[data-shape="v2"] :is(.avrana-panel, .avrana-group, .avrana-preview, .avrana-health) { background: var(--panel); border-color: transparent; }
+:root[data-shape="v2"] .avrana-panel :is(.well, .thumb) { background: var(--color-surface); }
+:root[data-shape="v2"] .avrana-group .well { background: var(--color-surface); }
+@media (forced-colors: active) {
+  :root[data-shape="v2"] :is(.avrana-panel, .avrana-group, .avrana-preview, .avrana-health) { border-color: CanvasText; }
+}
+
+/* Sheets and the drawer: the shell size. (The in-game layer is its own document, over moving game
+   art, where Media too keeps floating chrome; it is not part of this proposal.) */
+:root[data-shape="v2"] .avrana-drawer { border-radius: 0 0 var(--r-shell) var(--r-shell); }
+:root[data-shape="v2"] .avrana-sheet { border-radius: var(--r-shell) var(--r-shell) 0 0; }
+@media (min-width: 44rem) { :root[data-shape="v2"] .avrana-sheet { border-radius: var(--r-shell); } }
+
+/* Views are text tabs, not chips (Media's "no pills", .places.filters): words, the one on screen
+   cream and heavier over a 2px purple rule, with aria-pressed as before. Each stays a 44 px target. */
+:root[data-shape="v2"] .avrana-tabs { gap: 0.25rem 1.25rem; }
+:root[data-shape="v2"] .avrana-tabs button {
+  position: relative; padding: 0 0.125rem; border: 0; border-radius: var(--r-inner); background: none;
+}
+:root[data-shape="v2"] .avrana-tabs button[aria-pressed="true"] { background: none; color: var(--color-cream); }
+:root[data-shape="v2"] .avrana-tabs button[aria-pressed="true"]::after {
+  content: ""; position: absolute; left: 0.125rem; right: 0.125rem; bottom: 0.375rem; height: 2px; border-radius: 1px;
+  background: var(--color-purple);
+}
+@media (forced-colors: active) {
+  :root[data-shape="v2"] .avrana-tabs button[aria-pressed="true"]::after { background: Highlight; }
+}
+
+/* No coloured glow: the connection dot is a dot, beside its words. */
+:root[data-shape="v2"] .avrana-status[data-state="ok"] .dot { box-shadow: none; }
+
+/* ---- Proposal: Avrana Media's components and layouts (?concept=ux, default off) ------------------
+   docs/design/proposals/2026-12-09-media-ux.md. The behaviour lives in app.js behind `UX`; these rules
+   are scoped to :root[data-ux="on"], so with the proposal off nothing here matches. Works with or
+   without ?concept=shape. Media sources: DESIGN.md "Media cards and rails", "Title sheet", "Shell"
+   (L5: the place names itself), "Library" (a words-only toolbar), "States" (never a spinner or shimmer),
+   "Grouped rows" (40px icon circles), and the accent button (Home UX pass 3, 2026-11-04). */
+
+/* Words that only the proposal shows. */
+.avrana-utility .w, .avrana-wordbar .w { display: none; }
+:root[data-ux="on"] .avrana-wordbar .w { display: inline; }
+
+/* The title sheet: a game's facts rise over the page as a modal sheet (Media MK-7b), the same nodes
+   as the in-place preview. The sheet scrolls on its own; the page behind stays put. */
+:root[data-ux="on"] .avrana-titlesheet { max-height: min(88dvh, 44rem); }
+:root[data-ux="on"] .avrana-titlesheet > .avrana-preview {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 20px 16px 16px;
+  border: 0; border-radius: 0; background: none;
+}
+
+/* One accent button per view (Media, 2026-11-04): the region's main action wears the accent, Party's
+   purple, with ink words (8.8:1). Every other button stays outlined or quiet. */
+:root[data-ux="on"] { --color-primary: var(--color-purple); --color-primary-content: var(--color-ink); }
+
+/* Facts are words on one line, not chips (Media: no pills, no chips): "Phone only · Your cards stay private". */
+:root[data-ux="on"] .avrana-chips { gap: 0 0.375rem; }
+:root[data-ux="on"] .avrana-chips > li { padding: 0; border: 0; color: var(--color-stone); }
+:root[data-ux="on"] .avrana-chips > li + li::before { content: "· "; color: var(--color-ash); }
+:root[data-ux="on"] .avrana-chips > li.warn { color: var(--color-warning); }
+
+/* The bar names only the place you are in (Media L5, H3): the others are icons, their names kept for
+   screen readers, so a tab's accessible name is unchanged. */
+:root[data-ux="on"] .avrana-nav a:not([aria-current]) .w {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+:root[data-ux="on"] .avrana-nav a[aria-current] { font-size: min(var(--text-supporting), 15px); }
+
+/* Rails: the "See all" card ends the rail and replaces the heading's link; both shelves take the shelf role. */
+:root[data-ux="on"] #home-great-sec > .avrana-textlink { display: none; }
+:root[data-ux="on"] #home-recent-sec .avrana-sec h2 { font-size: var(--text-shelf); font-weight: 400; letter-spacing: -0.01em; }
+:root[data-ux="on"] .avrana-seeall { text-decoration: none; }
+:root[data-ux="on"] .avrana-seeall .avrana-cover { background: var(--color-raised); color: var(--color-cream); }
+:root[data-ux="on"] .avrana-seeall .avrana-cover .avrana-icon { width: 28%; height: 28%; }
+/* Media's quiet card: one line each, with an ellipsis; the full words stay in the card's accessible name */
+:root[data-ux="on"] :is(.avrana-card, .avrana-tile) > :is(.t, .m) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a card's second line keeps its room when empty, so a row of cards lines up */
+:root[data-ux="on"] :is(.avrana-card, .avrana-tile) > .m:empty::before { content: "\00a0"; }
+
+/* The Library's toolbar is words (Media Library 2.1): Filters and View, each opening its sheet. */
+:root[data-ux="on"] .avrana-wordbar { display: flex; flex-wrap: wrap; gap: 0 0.5rem; margin: -0.25rem 0 0.25rem; padding: 0 0.5rem; }
+:root[data-ux="on"] .avrana-wordbar > button {
+  position: relative; min-height: 44px; display: inline-flex; align-items: center; gap: 0.375rem; padding: 0 0.5rem;
+  color: var(--color-stone); font-size: var(--text-body); font-weight: 500; cursor: pointer; border-radius: var(--radius-field);
+}
+:root[data-ux="on"] .avrana-wordbar > button:hover { color: var(--color-cream); }
+:root[data-ux="on"] .avrana-wordbar > button .avrana-icon { width: 18px; height: 18px; vertical-align: 0; }
+:root[data-ux="on"] .avrana-wordbar .count { position: static; min-width: 0; height: auto; padding: 0; background: none; color: var(--color-cream); font-size: var(--text-body); line-height: inherit; }
+:root[data-ux="on"] .avrana-wordbar .count::before { content: "· "; color: var(--color-stone); }
+
+/* States: never a spinner or a shimmer. The connection line is words; what is loading is a solid
+   raised frame that pulses three times and rests. Reduce Motion stops the pulse (the base rule). */
+:root[data-ux="on"] .avrana-status .spin { display: none; }
+:root[data-ux="on"] .skeleton { background: var(--color-raised); background-image: none; animation: avrana-ux-pulse 1.2s ease-in-out 3; }
+@keyframes avrana-ux-pulse { 50% { opacity: 0.55; } }
+
+/* Grouped rows: the icon in a 40px circle (Media's krow-ic). */
+:root[data-ux="on"] :is(.avrana-group, .avrana-panel) .well { width: 40px; height: 40px; }
+
+/* Me's profile editor sits on the page, not in a box (Media: no boxes in boxes). */
+:root[data-ux="on"] #profile { background: none; border: 0; }
+:root[data-ux="on"] #profile > div { padding-inline: 0; }

@@ -34,6 +34,7 @@ play browser-based games without an internet connection. The TV is optional.
 
 - Source and tests: current checkout
 - Product decisions: the request or relevant Linear issue
+- Graphify context, where present, is derived and can be stale: verify against the source and docs
 - Architecture: `docs/adr/`, `docs/design/`, `docs/SYSTEM.md`
 - Tests: `docs/TESTING.md`
 - Cross-repo changes: `docs/CROSS-REPO.md`

@@ -13,8 +13,8 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-  <!-- A Concept K proposal switched on by the address (?concept=motion), never by default: said
-       on screen while it is on, so nobody takes it for the approved build (AVR-704). -->
+  <!-- A Concept K proposal switched on by the address (?concept=motion, ?concept=shape), never by
+       default: said on screen while it is on, so nobody takes it for the approved build (AVR-704). -->
   <p id="concept-badge" class="avrana-proposal" hidden>Proposal · motion 600 ms</p>
 <a class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 btn btn-primary" id="skip" href="#library">Skip to the games</a>
 <!-- The frame (Concept K · Avrana Console, AVR-707): the page scrolls under three floating glass
@@ -32,8 +32,8 @@
     <div id="utility" class="avrana-utility avrana-glass" role="group" aria-label="Tools">
       <button id="limited-mark" type="button" class="avrana-limmark" hidden aria-haspopup="dialog" aria-label="Limited Mode on this phone. What this means"><span class="pill"><span data-icon="triangle-alert"></span><span class="word">Limited</span></span></button>
       <button id="util-search" type="button" aria-label="Search games"><span data-icon="search"></span></button>
-      <button id="lib-filter" type="button" aria-haspopup="dialog" aria-label="Filters" hidden><span data-icon="sliders-horizontal"></span><span id="lib-filter-count" class="count" aria-hidden="true" hidden></span></button>
-      <button id="lib-view" type="button" aria-haspopup="dialog" aria-label="View: medium grid" hidden><span data-icon="grid-3x3"></span></button>
+      <button id="lib-filter" type="button" aria-haspopup="dialog" aria-label="Filters" hidden><span data-icon="sliders-horizontal"></span><span class="w">Filters</span><span id="lib-filter-count" class="count" aria-hidden="true" hidden></span></button>
+      <button id="lib-view" type="button" aria-haspopup="dialog" aria-label="View: medium grid" hidden><span data-icon="grid-3x3"></span><span class="w">View</span></button>
     </div>
   </header>
 
@@ -312,12 +312,16 @@
        avatar. What is new in the Party's chat is a count on the Party tab. -->
   <nav id="nav" class="avrana-nav avrana-glass" aria-label="Avrana" data-at="home">
     <span class="avrana-lens" aria-hidden="true"></span>
-    <a href="#home" data-go="home" aria-current="page"><span data-icon="house"></span>Home</a>
-    <a href="#party" data-go="party" id="nav-party"><span class="mark"><span data-icon="users"></span><span id="nav-unread" class="unread" aria-hidden="true"></span></span>Party</a>
-    <a href="#library" data-go="library"><span data-icon="library-big"></span>Library</a>
-    <a href="#me" data-go="me"><span id="nav-me" class="me"><span data-icon="user-round"></span></span>Me</a>
+    <a href="#home" data-go="home" aria-current="page"><span data-icon="house"></span><span class="w">Home</span></a>
+    <a href="#party" data-go="party" id="nav-party"><span class="mark"><span data-icon="users"></span><span id="nav-unread" class="unread" aria-hidden="true"></span></span><span class="w">Party</span></a>
+    <a href="#library" data-go="library"><span data-icon="library-big"></span><span class="w">Library</span></a>
+    <a href="#me" data-go="me"><span id="nav-me" class="me"><span data-icon="user-round"></span></span><span class="w">Me</span></a>
   </nav>
 </div>
+
+<!-- Proposal "ux" (?concept=ux): a game's facts open here as Media's title sheet, a modal sheet, instead
+     of in place. Empty and never opened without the proposal. -->
+<dialog id="preview-sheet" class="avrana-sheet avrana-titlesheet" aria-labelledby="preview-title"></dialog>
 
 <!-- Your Party: the people here and the Party's chat (Party Core's room, AVR-54). It opens over
      the page that is open and closes back to it. -->
