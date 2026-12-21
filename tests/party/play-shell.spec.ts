@@ -14,7 +14,7 @@ import { phone, post, version } from '../lib/phones';
  * tests/offline/party-bridge.test.mjs covers the bridge's side). And the reason AVR-766 exists: an installed app on a real iPhone (the browser bar),
  * Safari's frame rate, two-thumb touch, audio and wake lock, safe areas, the keyboard, Back. Tier 3.
  */
-const PORT = Number(process.env.AVRANA_PARTY_SHELL_DEV_PORT || Number(process.env.AVRANA_PARTY_DEV_PORT || 8184) + 2);
+const PORT = Number(process.env.AVRANA_PARTY_SHELL_DEV_PORT || Number(process.env.AVRANA_PARTY_DEV_PORT || 8184) + 3);
 const PARTY = `http://127.0.0.1:${PORT}`;
 const GAMES = `http://games.avrana.test:${PORT}`;
 const PLAY = `${PARTY}/party/play.html`;

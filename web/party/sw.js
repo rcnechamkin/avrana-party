@@ -34,6 +34,8 @@ const SHELL = [
   'layer.html', 'lib/layer.js', 'lib/layer-app.js', 'bridge/layer-mount.js', 'lib/controller.js', 'lib/input-probe.js',
   // PROPOSAL play_shell (AVR-766): the round page that frames a game on its own origin.
   'play.html', 'play.css', 'lib/play.js', 'lib/play-app.js',
+  // Next-game suggestions (AVR-88).
+  'lib/suggestions.js',
   'diag/', 'diag/index.html', 'diag/diag.js',
   // Library artwork (tools/build-art.mjs from contracts/artwork.json).
   'art/kenney-exploding.svg', 'art/kenney-sword.svg', 'art/lan-bluff.svg',

@@ -522,6 +522,7 @@ built only when the platform has them; until then they are left out, or put behi
 | "Selected game" on the Party tab | not shown | AVR-701 |
 | Make host | **Actual** (AVR-710): Party Core's `transfer_host` | — |
 | Library as one two-up grid with pill tabs | not built: the fit groups and the tab tint stay | an owner decision |
+| "Suggested next", Approve, Suggest for next | **Built, off by default** (AVR-88, `proposals.next_suggestions`): rows, words and buttons the shell already has; advice, never styled as Selected ([rules](design/NEXT-GAME-SUGGESTIONS.md)) | the owner turning it on |
 | "Asks Play or Watch" in the preview | not shown: Party Core does not tell the shell | AVR-70 (catalogue metadata) |
 
 ## Platform UX and game identity

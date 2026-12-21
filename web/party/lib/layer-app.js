@@ -11,6 +11,7 @@ import { createPartyChat, systemText } from './party-chat.js';
 import { locationOf, partyGame, roster } from './party-mode.js';
 import { unreadMark } from './frame.js';
 import { leaveWords } from './states.js';
+import { drawSuggestions, lastWords, suggestable, suggestionItem, suggestionRows, suggestionsOn, wireSuggestions } from './suggestions.js';
 import { originAllows } from './bridge.js';
 import { PREF_KEY, createLearner, createWatcher, fabHidden, lastInput, livePads, padLine, parsePref } from './controller.js';
 import { ACTION_WORDS, LONG_PRESS_MS, POSITION_KEY, PROTOCOL, SLOP, actions, buttonLabel, connectionLine, exitOffered,
@@ -266,6 +267,7 @@ function render() {
   $('chat').hidden = state.tab !== 'chat';
   $('chat-form').hidden = state.tab !== 'chat';
   $('layer-people-list').replaceChildren(...roster(view).map(personItem));
+  renderNext(view);
   renderHost(view);
   renderLeave(view);
   renderExit(view);
@@ -273,13 +275,47 @@ function render() {
   renderPad();
 }
 
+/** Next-game suggestions (AVR-88), during a round too. A phone's own choice in the list of titles is left
+ * alone while the titles are the same: other people's approvals arrive while it is open. Over a game page
+ * of another origin the page could cover this frame, and all a lure could cost is an approval. */
+function renderNext(view) {
+  const on = suggestionsOn(view);
+  $('layer-next').hidden = !on;
+  if (!on) return;
+  const rows = suggestionRows(view, state.catalog), titles = suggestable(view, state.catalog), mine = rows.find((r) => r.mine);
+  const host = view.members.find((m) => m.host);
+  $('layer-next-sub').textContent = view.me.host ? 'You choose what’s next.' : host ? `${host.name} chooses what’s next.` : '';
+  drawSuggestions($('layer-next-list'), rows.map((r) => suggestionItem(r)));
+  $('layer-next-last').textContent = lastWords(view, state.catalog);
+  $('layer-next-form').hidden = !titles.length;
+  const pick = $('layer-next-pick'), key = JSON.stringify([titles, mine ? mine.core : null]);
+  if (pick.dataset.key !== key) {
+    const was = pick.value;
+    pick.dataset.key = key;
+    pick.replaceChildren(...(mine ? [] : [h('option', { value: '', text: 'Choose a game' })]),   // never a title nobody picked
+      ...titles.map((t) => h('option', { value: t.id, text: t.name })));
+    pick.value = titles.some((t) => t.id === was) ? was : mine ? mine.core : '';
+  }
+  const change = Boolean(mine) && pick.value !== mine.core;
+  $('layer-next-go').dataset.id = pick.value;
+  $('layer-next-go').textContent = change ? 'Change' : 'Suggest';
+  $('layer-next-go').disabled = !pick.value || (Boolean(mine) && !change);
+}
+$('layer-next-pick').addEventListener('change', () => render());
+wireSuggestions($('layer-next'), { client, say: (text) => { $('layer-next-note').textContent = text; },
+  after: () => $('layer-next-h').focus({ preventScroll: true }) });
+
 function renderHost(view) {
   const offered = actions(view, { crossOrigin: Boolean(state.crossOrigin) });
   $('layer-host').hidden = offered.length === 0;
-  $('layer-actions').replaceChildren(...offered.map((a) => h('button', {
-    type: 'button', class: 'btn btn-outline w-full justify-start', 'data-action': a, text: ACTION_WORDS[a].label,
-    onclick: () => askConfirm(a),
-  })));
+  const box = $('layer-actions'), key = offered.join();
+  if (box.dataset.key !== key) {                // the same buttons stay: a view must not take focus or a tap from one
+    box.dataset.key = key;
+    box.replaceChildren(...offered.map((a) => h('button', {
+      type: 'button', class: 'btn btn-outline w-full justify-start', 'data-action': a, text: ACTION_WORDS[a].label,
+      onclick: () => askConfirm(a),
+    })));
+  }
   if (state.confirm && !offered.includes(state.confirm)) state.confirm = null;   // the Party moved on
   $('layer-confirm').hidden = !state.confirm;
   const held = Boolean(state.hold) && HOLD_VERBS.includes(state.confirm);
@@ -433,12 +469,12 @@ async function confirmYes() {
   if (state.busy || !state.confirm) return;
   state.busy = true;
   $('layer-yes').disabled = true;
-  const v = state.view, action = state.confirm;
+  const action = state.confirm;
   let res;
   if (action === 'end') res = await client.end();
   else if (action === 'lobby') res = await client.lobby();
-  else if (action === 'handover') res = await client.act('host', { to: $('layer-pick').value, if_version: v.version });
-  else res = await client.act('host/spectate', { if_version: v.version });
+  else if (action === 'handover') res = await client.handHost($('layer-pick').value);
+  else res = await client.spectate();
   state.busy = false;
   $('layer-yes').disabled = false;
   if (res.ok) { state.confirm = null; render(); return; }

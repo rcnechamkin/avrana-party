@@ -59,7 +59,11 @@ experiment/party-sim, 52 tests + fuzz). What changed for production, and why:
   _commit from what the commit changed, so they are written by the same operation that changed the
   state and can be neither missing nor doubled. A message never changes `version`.
 
-Not here (deliberately): persistence across reboot (the party is memory-only; OPEN), kicks, votes,
+* **Next-game suggestions** (AVR-88, docs/design/NEXT-GAME-SUGGESTIONS.md; off unless `proposals`
+  names 'next_suggestions'). Members suggest a title and approve each other's (avrana.party.suggestions):
+  advice the Host reads and may ignore. It never selects, starts, queues or blocks anything.
+
+Not here (deliberately): persistence across reboot (the party is memory-only; OPEN), kicks, binding votes,
 profiles, teams, seat assignment (the game seats its roster), results and scores.
 """
 import itertools
@@ -69,6 +73,7 @@ import unicodedata
 
 from avrana.party import messages
 from avrana.party import result as game_result
+from avrana.party import suggestions
 
 LIVE_WINDOW = 45.0         # s since the last party request before a member counts as away
 HOST_GRACE = 30.0          # s an away host keeps the role before succession (PARTY-LIFECYCLE.md)
@@ -262,6 +267,7 @@ class Party:
         self.nav = {'seq': 0, 'to': 'home', 'game': None, 'session': None, 'from': None}
         self.pending = None             # the game a host switch moves to, while the old one ends
         self.room = messages.Room(clock or (lambda: now))   # the Party room; ends with the Party
+        self.suggestions = suggestions.Suggestions(clock or (lambda: now))   # AVR-88; ends with the Party
 
 
 class PartyCore:
@@ -276,6 +282,7 @@ class PartyCore:
         # frames the round's game inside /party/.
         # 'fab_panel' (AVR-769, revision 3 D5/D6): Core only names it; the Party menu in the shell is a
         # bounded sheet and its destructive Host verbs are held to confirm.
+        # 'next_suggestions' (AVR-88): members suggest the next game and approve suggestions.
         self.proposals = frozenset(proposals)
         self.close_lost_game = close_lost_game    # AVR-33 switch (session_recovery.close_lost_game)
         self.games = dict(games)        # game_id -> {'id', 'max_players', 'late_join'}
@@ -558,6 +565,7 @@ class PartyCore:
             return
         m.left = True
         m.exit_id = None
+        self.party.suggestions.left(m.id)
         if m.id == self.party.host_id:
             nxt = self._successor(self.clock(), exclude=m.id)
             self._set_host(nxt.id if nxt else self._no_successor(m))
@@ -692,6 +700,42 @@ class PartyCore:
         self._commit()
         return nxt
 
+    # ---- next-game suggestions (AVR-88) -------------------------------------------------------------
+    def _suggesting(self, device_id):
+        """The member asking, from their credential alone. The request is a party request, so they are
+        connected at this moment (the same rule as any other: touch())."""
+        self._timed()
+        if 'next_suggestions' not in self.proposals:
+            raise Refused('not_offered', 'Suggestions are not on here.')
+        m = self._require_member(device_id)
+        self.touch(device_id)
+        return m
+
+    def _suggested(self, change, *args):
+        try:
+            changed = change(*args)
+        except suggestions.Refused as e:
+            raise Refused(e.code, str(e)) from None
+        if changed:
+            self._commit()
+
+    def suggest_game(self, device_id, game_id):
+        """A member's one suggestion for the next game: any title this Party has (`games`, so never one
+        the Owner took away), at any time, a round included. It moves nothing."""
+        m = self._suggesting(device_id)
+        game = self._game(game_id if isinstance(game_id, str) else None)
+        self._suggested(self.party.suggestions.suggest, m.id, game['id'], self.games)
+
+    def withdraw_suggestion(self, device_id):
+        m = self._suggesting(device_id)
+        self._suggested(self.party.suggestions.withdraw, m.id)
+
+    def approve_suggestion(self, device_id, suggestion_id, yes):
+        m = self._suggesting(device_id)
+        if not isinstance(yes, bool):
+            raise Refused('bad_choice', 'Approve it or not.')
+        self._suggested(self.party.suggestions.approve, m.id, suggestion_id, yes, self.games)
+
     def _unique(self, clean, me):
         taken = {_name_key(o.name) for o in self.party.members.values() if o is not me and not o.left}
         final, n = clean, 2
@@ -719,6 +763,7 @@ class PartyCore:
 
     def _open_session(self, host, game):
         now = self.clock()
+        self.party.suggestions.selected()        # the Host chose: the advice for this choice is spent
         s = GameSession(game, host.id, now)
         self.party.session = s
         if s.pregame:
@@ -1044,6 +1089,8 @@ class PartyCore:
 
     def _close(self, s, outcome, detail=None):
         now = self.clock()
+        if s.state in (ACTIVE, ENDING):          # a round that was on (not a cancelled setup or start)
+            self.party.suggestions.round_ended(s.game_id, {m.id: m.name for m in self.party.members.values()}, self.games)
         s.state, s.state_since, s.outcome = ENDED, now, outcome
         if detail:
             s.detail = detail
@@ -1198,6 +1245,9 @@ class PartyCore:
                         **({'home_visit': me.visiting} if 'home_in_round' in self.proposals else {})}
                        if me else None),
                 **({'proposals': sorted(self.proposals)} if self.proposals else {}),
+                # additive, only with the proposal on and only for a member (AVR-88)
+                **({'suggestions': party.suggestions.view(self.games)}
+                   if me and 'next_suggestions' in self.proposals else {}),
                 'departed': departed,     # this device left on purpose: no automatic join (AVR-580)
                 'session': session,
                 'nav': dict(party.nav),

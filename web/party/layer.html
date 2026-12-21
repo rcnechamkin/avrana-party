@@ -32,6 +32,19 @@
     </div>
     <div id="layer-people" class="body">
       <ul id="layer-people-list" class="avrana-people" aria-label="People at the party"></ul>
+      <!-- Next-game suggestions (AVR-88; proposals.next_suggestions, off by default). -->
+      <div id="layer-next" class="avrana-layer-host" hidden>
+        <h3 id="layer-next-h" class="m-0 text-supporting font-medium text-muted" tabindex="-1">Suggested next</h3>
+        <p id="layer-next-sub" class="m-0 text-supporting text-muted"></p>
+        <ol id="layer-next-list" class="avrana-roster avrana-suggest" aria-labelledby="layer-next-h"></ol>
+        <p id="layer-next-last" class="m-0 text-supporting text-muted empty:hidden"></p>
+        <div id="layer-next-form" class="avrana-suggest-form">
+          <label for="layer-next-pick" class="text-supporting text-muted">Your suggestion</label>
+          <select id="layer-next-pick" class="select"></select>
+          <button id="layer-next-go" type="button" class="btn btn-outline" data-suggest="suggest" data-id="">Suggest</button>
+        </div>
+        <p id="layer-next-note" class="m-0 text-body text-warning empty:hidden" role="status"></p>
+      </div>
       <div id="layer-host" class="avrana-layer-host" hidden>
         <h3 class="m-0 text-supporting font-medium text-muted">Host</h3>
         <div id="layer-actions" class="avrana-layer-actions"></div>

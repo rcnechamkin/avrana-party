@@ -233,7 +233,8 @@ deployment or physical behavior. Tune future seat policies from real-phone evide
 B (with C as a fallback) fits the known failure mode — under-voltage resets — but the decision is
 the owner's. Current Core is memory-only; device identity can survive, but Party state does not.
 Succession is already deterministic and navigation is settled by ADR 0011. Still open:
-spectator voting/nominating, host-less kiosk parties, and:
+binding votes (advisory suggestions, watchers included, are in source and off by default:
+[NEXT-GAME-SUGGESTIONS.md](NEXT-GAME-SUGGESTIONS.md)), host-less kiosk parties, and:
 
 - **`if_version` scope.** The version is party-wide, so a guest joining or a phone reconnecting
   makes the host's in-flight request stale ("the party changed — try again"). Safe but occasionally

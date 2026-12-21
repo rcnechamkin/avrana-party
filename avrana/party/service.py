@@ -30,6 +30,10 @@ Routes:
     POST /party/api/lobby          {if_version}          host: everyone back to Party Home from
                                                          wherever the party is (setup, a round,
                                                          its results); needs nothing of the game
+    POST /party/api/suggest         {game}           a member: my one suggestion for the next game (AVR-88;
+                                                         off unless `proposals.next_suggestions`)
+    POST /party/api/suggest/withdraw {}              a member: take my suggestion back
+    POST /party/api/suggest/approve {suggestion, approve}   a member: approve someone else's, or not
     GET  /party/api/messages?party=P&after=SEQ&wait=S   the Party room above SEQ, long-polled; a member's
                                              read, never presence (MESSAGING.md, AVR-54)
     POST /party/api/messages {party, text, client_id}   a member's line; a repeated client_id
@@ -519,7 +523,8 @@ def _refused(h, e):
               'no_game': 409, 'stale_session': 409, 'unknown_game': 404,
               'setup': 409, 'round_on': 409, 'no_setup': 409, 'unresolved': 409, 'no_successor': 409,
               'player_count': 409, 'not_results': 409, 'left_party': 409,
-              'host_uses_party_home': 403, 'not_in_round': 409}.get(e.code, 400)
+              'host_uses_party_home': 403, 'not_in_round': 409,
+              'already_suggested': 409, 'no_suggestion': 409, 'own_suggestion': 409, 'too_fast': 429}.get(e.code, 400)
     return _send(h, status, {'error': e.code, 'message': str(e)})
 
 
@@ -690,6 +695,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 svc.call('visit_home', device)
             elif path == '/party/api/home/back':         # Back to game: this device follows the round again
                 svc.call('back_to_game', device)
+            elif path == '/party/api/suggest':           # AVR-88: advice to the Host, never a start
+                svc.call('suggest_game', device, body.get('game'))
+            elif path == '/party/api/suggest/withdraw':
+                svc.call('withdraw_suggestion', device)
+            elif path == '/party/api/suggest/approve':
+                svc.call('approve_suggestion', device, body.get('suggestion'), body.get('approve'))
             elif path == '/party/api/host':
                 svc.call('transfer_host', device, body.get('to'), body.get('if_version'))
             elif path == '/party/api/host/spectate':

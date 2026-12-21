@@ -130,6 +130,25 @@ export function createPartyClient({ fetch = globalThis.fetch.bind(globalThis), b
     return res;
   }
 
+  /** The Host's other moves, with the same rule: refused only as "stale" (somebody joined, or approved
+   * a suggestion), it is re-checked against a fresh view and sent once more, if this phone is still the
+   * Host and `still(fresh, before)` says it would mean the same thing. */
+  async function hostAct(path, body, still) {
+    const before = view;
+    const res = await act(path, { ...body, if_version: before ? before.version : null });
+    if (res.ok || res.error !== 'stale') return res;
+    epoch++;
+    const fresh = await request('state');
+    epoch++;
+    if (fresh.ok) accept(readView(fresh.body), true);
+    const v = view;
+    if (!before || !v || !v.me || !v.me.host || !still(v, before)) return res;
+    return act(path, { ...body, if_version: v.version });
+  }
+  /** The Party is where it was: the same place, and the same round there. */
+  const samePlace = (v, before) => Boolean(v.location && before.location
+    && v.location.at === before.location.at && v.location.session === before.location.session);
+
   return {
     view: () => view,
     /** The first look: a Party Core view, or null (no Party here: catalog mode). Observes only. */
@@ -176,7 +195,9 @@ export function createPartyClient({ fetch = globalThis.fetch.bind(globalThis), b
      * them; anything else is unconfirmed and the page must say so. */
     leave: () => act('leave', {}),
     /** The Host hands hosting to someone who is here (Party Core's transfer_host). */
-    handHost: (to) => act('host', { to, if_version: view ? view.version : null }),
+    handHost: (to) => hostAct('host', { to }, (v) => v.members.some((m) => m.id === to)),
+    /** The Host gives up hosting and watches (AVR-132): from a setup or a round's results. */
+    spectate: () => hostAct('host/spectate', {}, samePlace),
     /** A guest's exit request from a game page of another origin: it asks only; this device's pages
      * go to Party Home, where Leave is confirmed (AVR-580 guest exit). */
     requestExit: () => act('leave/request', {}),
@@ -185,6 +206,11 @@ export function createPartyClient({ fetch = globalThis.fetch.bind(globalThis), b
     /** PROPOSAL home_in_round (AVR-703): look at Party Home during a round, and go back to it. */
     visitHome: () => act('home/visit', {}),
     backToGame: () => act('home/back', {}),
+    /** AVR-88: this member's one suggestion for the next game, and their approval of someone else's.
+     * Advice only; no if_version, since each names what it is about and moves nothing. */
+    suggest: (game) => act('suggest', { game }),
+    withdrawSuggestion: () => act('suggest/withdraw', {}),
+    approveSuggestion: (suggestion, approve) => act('suggest/approve', { suggestion, approve }),
     /** The person's own opt back in after Leave: the only way back (an automatic join is refused). */
     async reconnect(name, avatar) {
       const res = await act('reconnect', { name, avatar });
@@ -192,7 +218,7 @@ export function createPartyClient({ fetch = globalThis.fetch.bind(globalThis), b
       return res;
     },
     /** The host, from a round's results: everyone back to Party Home. */
-    goHome: () => act('home', { if_version: view ? view.version : null }),
+    goHome: () => hostAct('home', {}, samePlace),
     /** The host ends the game that is on ("Choose another game" from its setup). A guest's choice
      * moves the version, so a tap just after one is refused as "stale" (#208): re-checked against a
      * fresh view and tried once more while this phone is still the host and the same session is

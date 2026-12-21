@@ -348,6 +348,36 @@ test('the host’s end is retried once only when stale and the same session is s
   client.stop(); srv.release();
 });
 
+test('Party Home from results, hand-over and watching instead are retried once when only an approval got in between (AVR-88)', async () => {
+  let version;
+  const results = (v, { host = true, id = 'session-1', to = true } = {}) => ({ ...view({ version: v, location: at('results', 'bluff', id),
+    me: { id: 'member-a', name: 'Ana', host } }),
+    members: [{ id: 'member-a', name: 'Ana', host }, ...(to ? [{ id: 'member-b', name: 'Bo', host: !host }] : [])] });
+  const serve = (fresh) => fakeServer((url, init) => {
+    if (url.endsWith('state')) return [200, fresh(version)];
+    if (url.includes('state?')) return 'hang';
+    if (JSON.parse(init.body).if_version !== version) { version++; return [409, { error: 'stale', message: 'The party changed.' }]; }
+    return [200, view({ version: version + 1 })];
+  });
+  const moves = [['api/home', (c) => c.goHome()], ['api/host', (c) => c.handHost('member-b')], ['api/host/spectate', (c) => c.spectate()]];
+  const run = async (fresh, move) => {
+    version = 7;
+    const srv = serve(fresh), client = createPartyClient({ fetch: srv.fetch, onView() {} });
+    client.start(results(6));
+    const res = await move(client);
+    client.stop(); srv.release();
+    return [res.ok, srv.calls.filter((c) => c.method === 'POST').map((c) => [c.url, c.body.if_version])];
+  };
+  for (const [url, move] of moves) {
+    assert.deepEqual(await run(results, move), [true, [[url, 6], [url, 8]]]);
+    assert.deepEqual(await run((v) => results(v, { host: false }), move), [false, [[url, 6]]], 'no longer the Host');
+  }
+  // another round's results, or nobody to hand over to: not what the Host asked for, so never sent again
+  assert.deepEqual(await run((v) => results(v, { id: 'session-2' }), moves[0][1]), [false, [['api/home', 6]]]);
+  assert.deepEqual(await run((v) => results(v, { to: false }), moves[1][1]), [false, [['api/host', 6]]]);
+  assert.deepEqual(await run((v) => results(v, { id: 'session-2' }), moves[2][1]), [false, [['api/host/spectate', 6]]]);
+});
+
 test('lobby goes to api/lobby with the version, and is retried once only when stale and still not home', async () => {
   let version = 7;
   const on = (v, host = true) => view({ version: v, state: 'active', session: active(), location: at('game'),
