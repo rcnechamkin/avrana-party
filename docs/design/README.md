@@ -89,6 +89,8 @@ Read in this order:
      (`avrana.status/v0`)
    - `MESSAGING.md` — the **accepted** (ADR 0017) Party-owned messaging service (AVR-53):
      identity, one room, history, limits, delivery; merged (PR #159), not deployed
+   - `NEXT-GAME-SUGGESTIONS.md` — members suggest the next game and approve suggestions, advice to
+     the Host only (AVR-88): the rules, the snapshot, what a reboot loses; in source, off by default
    - `COMMUNICATION.md` — chat as a platform capability: transport, policy, presentation and
      game-native actions kept separate; default Party chat (HUD + feed); game overrides (PROPOSED)
 

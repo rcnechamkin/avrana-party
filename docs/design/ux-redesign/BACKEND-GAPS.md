@@ -24,7 +24,7 @@ Party control work from the existing view.
 
 | # | Need | Used by | Smallest change | Today |
 |---|---|---|---|---|
-| C1 | Suggestions ("Sam wants to play EXPO") | detail page for non-Hosts, toast, chat stream | one advisory record per member in Party Core, cleared when the Party moves; it never moves the Party (ADR 0011 decision 1) | nothing exists; the voting model is undecided (brief §29) |
+| C1 | Suggestions ("Sam wants to play EXPO") | detail page for non-Hosts, toast, chat stream | one advisory record per member in Party Core, cleared when the Party moves; it never moves the Party (ADR 0011 decision 1) | advisory record and approvals in source, off by default (AVR-88, [NEXT-GAME-SUGGESTIONS](../NEXT-GAME-SUGGESTIONS.md)); no toast or chat line |
 | C2 | A briefing for games that declare no pregame (arcade and PS1 titles) | the flow Library, detail, Ready / Watch, Host Start | `pregame: true` on those contracts, or a decision that they keep launching straight from the detail page | ADR 0011 decision 1: "→ game for a game without a pregame" |
 | C3 | A Party layer during play (chat, presence over a game) | not drawn in the concepts | amend ADR 0011 decision 5; add roster and chat to the bridge's verb set (ADR 0013) | the game owns the viewport; the bridge carries no roster or chat |
 

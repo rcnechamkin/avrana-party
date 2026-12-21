@@ -18,6 +18,8 @@ const ORIGIN_PORT = Number(process.env.AVRANA_PARTY_ORIGIN_DEV_PORT || PORT + 1)
 const VISIT_PORT = Number(process.env.AVRANA_PARTY_VISIT_DEV_PORT || PORT + 2);
 // AVR-766: a third, with games on a game origin and the play_shell proposal on, for play-shell.spec.ts
 const SHELL_PORT = Number(process.env.AVRANA_PARTY_SHELL_DEV_PORT || PORT + 3);
+// AVR-88: a fourth, with next-game suggestions on (and Party Home during a round, to browse in one), for next-game.spec.ts
+const NEXT_PORT = Number(process.env.AVRANA_PARTY_NEXT_DEV_PORT || PORT + 4);
 const python = process.env.AVRANA_PYTHON || 'python3';
 
 export default defineConfig({
@@ -60,9 +62,15 @@ export default defineConfig({
     url: `http://127.0.0.1:${SHELL_PORT}/party/`,
     reuseExistingServer: false,
     timeout: 15_000,
+  }, {
+    command: `${python} -m avrana.web.devserver --port ${NEXT_PORT} --test-controls --party`,
+    env: { ...process.env, AVRANA_DEV_PROPOSALS: 'next_suggestions,home_in_round' },
+    url: `http://127.0.0.1:${NEXT_PORT}/party/`,
+    reuseExistingServer: false,
+    timeout: 15_000,
   }],
   projects: [
-    { name: 'phones-chromium', testIgnore: /(follow-origin|guest-journey-origins|play-shell|home-in-round)\.spec\.ts$/, use: { ...devices['Pixel 7'], launchOptions: { executablePath } } },
+    { name: 'phones-chromium', testIgnore: /(follow-origin|guest-journey-origins|play-shell|home-in-round|next-game)\.spec\.ts$/, use: { ...devices['Pixel 7'], launchOptions: { executablePath } } },
     {
       // ADR 0013: games registered to a game origin, which Chromium resolves to the dev server.
       // Plain HTTP on two host names of one site; real Safari and HTTPS are Tier 3 (the owner's).
@@ -78,6 +86,11 @@ export default defineConfig({
       name: 'home-in-round-chromium',
       testMatch: /home-in-round\.spec\.ts$/,
       use: { ...devices['Pixel 7'], baseURL: `http://127.0.0.1:${VISIT_PORT}`, launchOptions: { executablePath } },
+    },
+    {
+      name: 'next-game-chromium',
+      testMatch: /next-game\.spec\.ts$/,
+      use: { ...devices['Pixel 7'], baseURL: `http://127.0.0.1:${NEXT_PORT}`, launchOptions: { executablePath } },
     },
     {
       // PROPOSAL play_shell (AVR-766): the round inside the Party's play.html, game on a game origin.
