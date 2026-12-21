@@ -354,13 +354,15 @@ function suggestControl(next, game) {
     : next.kind === 'mine' ? withdrawButton(next.row, 'Remove suggestion') : approveButton(next.row);
 }
 
-/** What is known about this title as the next one, for everyone, the Host included. */
+/** What is known about this title as the next one, for everyone, the Host included. With suggestions on the
+ * line is always there, hidden while it has nothing to say: one that came and went would have sync() rebuild
+ * the buttons beside it, and take focus from whoever is on one. */
 function suggestLine(next, game, view) {
-  if (next && next.kind === 'suggest') {
-    return next.replaces ? h('p', { class: 'avrana-helper', text: `This replaces your suggestion, ${next.replaces}.` }) : null;
-  }
-  const row = suggestionRows(view, state.catalog).find((r) => r.game.id === game.id);
-  return row ? h('p', { class: 'avrana-helper', 'data-suggested': '', text: `${byWords(row)}. ${approvalWords(row.approvals)}.` }) : null;
+  if (!suggestionsOn(view)) return null;
+  const row = next && next.kind === 'suggest' ? null : suggestionRows(view, state.catalog).find((r) => r.game.id === game.id);
+  const text = row ? `${byWords(row)}. ${approvalWords(row.approvals)}.`
+    : next && next.replaces ? `This replaces your suggestion, ${next.replaces}.` : '';
+  return h('p', { class: 'avrana-helper', 'data-suggested': row ? '' : null, hidden: !text, text });
 }
 
 /** Home's list, for everyone here. The title leads to its page, where the Host's own Start is. */

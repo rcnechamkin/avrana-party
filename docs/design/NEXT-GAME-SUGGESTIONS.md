@@ -21,14 +21,15 @@ starts, queues, ranks above or blocks a game, there is no private ballot, and no
 | A phone goes away | Its suggestion and approvals stay and count, and the row says "(away)". A locked phone is normal, and an order that moved with every locked phone would mislead (*chosen here*) |
 | Somebody leaves the Party | Their suggestion and their approvals go at once (*chosen here*) |
 | A round ends | However it ended, the list as it stood is kept as an advisory snapshot, in names, until the Host selects. The live list goes on beside it. Party Home says the snapshot in one line, and only once the live list differs. Somebody who left is still named in it (*chosen here*) |
-| Clearing | Both go when the Host's selection opens the next game: a start, Play again, or a switch once the old game has stopped. A setup the Host then cancels does not bring them back (*chosen here*) |
+| Clearing | Both go when the Host's selection opens the next game: a start, Play again, or a switch once the old game has stopped. A setup the Host then cancels, or a start that fails, does not bring them back (*chosen here*) |
 | The Owner takes a title away | It is hidden from the list and the snapshot, and cannot be suggested or approved. It is back if the title is |
 | Limits | 10 changes in 10 s for a member, 30 in 10 s for the Party; a repeat that changes nothing is free, and clearing does not reset them. At most one suggestion for each member, so the list is bounded by the Party |
 | Restart or reboot | **Lost.** See below |
 
 A change wakes the phones the way any Party change does, so it raises the Party's `version`. A Host's
-request in flight at that moment can come back as stale and is asked again, as when somebody joins
-(PARTY-LIFECYCLE.md, "Still open").
+request in flight at that moment can come back as stale, as when somebody joins (PARTY-LIFECYCLE.md,
+"Still open"). The Party client re-checks every Host move against a fresh view and sends it once more
+while it still means the same thing; a second refusal in a row is shown.
 
 ## Not met: surviving a reboot
 

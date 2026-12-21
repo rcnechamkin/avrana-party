@@ -308,10 +308,14 @@ wireSuggestions($('layer-next'), { client, say: (text) => { $('layer-next-note')
 function renderHost(view) {
   const offered = actions(view, { crossOrigin: Boolean(state.crossOrigin) });
   $('layer-host').hidden = offered.length === 0;
-  $('layer-actions').replaceChildren(...offered.map((a) => h('button', {
-    type: 'button', class: 'btn btn-outline w-full justify-start', 'data-action': a, text: ACTION_WORDS[a].label,
-    onclick: () => askConfirm(a),
-  })));
+  const box = $('layer-actions'), key = offered.join();
+  if (box.dataset.key !== key) {                // the same buttons stay: a view must not take focus or a tap from one
+    box.dataset.key = key;
+    box.replaceChildren(...offered.map((a) => h('button', {
+      type: 'button', class: 'btn btn-outline w-full justify-start', 'data-action': a, text: ACTION_WORDS[a].label,
+      onclick: () => askConfirm(a),
+    })));
+  }
   if (state.confirm && !offered.includes(state.confirm)) state.confirm = null;   // the Party moved on
   $('layer-confirm').hidden = !state.confirm;
   const held = Boolean(state.hold) && HOLD_VERBS.includes(state.confirm);
@@ -465,12 +469,12 @@ async function confirmYes() {
   if (state.busy || !state.confirm) return;
   state.busy = true;
   $('layer-yes').disabled = true;
-  const v = state.view, action = state.confirm;
+  const action = state.confirm;
   let res;
   if (action === 'end') res = await client.end();
   else if (action === 'lobby') res = await client.lobby();
-  else if (action === 'handover') res = await client.act('host', { to: $('layer-pick').value, if_version: v.version });
-  else res = await client.act('host/spectate', { if_version: v.version });
+  else if (action === 'handover') res = await client.handHost($('layer-pick').value);
+  else res = await client.spectate();
   state.busy = false;
   $('layer-yes').disabled = false;
   if (res.ok) { state.confirm = null; render(); return; }

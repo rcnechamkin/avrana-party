@@ -107,9 +107,15 @@ test('over a round: a watcher suggests from the drawer, votes change, no other t
   await expect(la.locator('#layer-next-form'), 'the Host chooses, and does not suggest').toBeHidden();
   await expect(lc.locator('#layer-next-go'), 'no title is suggested that nobody picked').toBeDisabled();
   await lc.getByLabel('Your suggestion').selectOption({ label: 'BLUFF' });
-  await lc.locator('#layer-next-go').click();
+  const hostAction = la.locator('#layer-actions button').first();
+  await hostAction.focus();
+  await lc.locator('#layer-next-go').focus();
+  await cleo.page.keyboard.press('Enter');
   await expect(lc.locator('#layer-next-list')).toContainText('You suggested it');
   await expect(lc.locator('#layer-next-go')).toBeDisabled();
+  await expect(lc.locator('#layer-next-h'), 'focus moves on from a button that is now off').toBeFocused();
+  await expect(la.locator('#layer-next-list')).toContainText('Cleo suggested it');
+  await expect(hostAction, 'a suggestion takes no focus from the Host').toBeFocused();
   const vote = lb.getByRole('button', { name: 'Approve BLUFF, Cleo’s suggestion' });
   await vote.focus();
   await bob.page.keyboard.press('Enter');
@@ -140,6 +146,17 @@ test('over a round: a watcher suggests from the drawer, votes change, no other t
   await ada.page.goto('/party/');
   expect((await post(ada, 'session/launch', { game: 'bluff', if_version: await version(ada) })).status()).toBe(200);
   expect((await view(bob)).suggestions).toEqual({ list: [], last: null });
+});
+
+test('somebody else’s suggestion takes no focus from a person on that game’s page', async ({ browser }) => {
+  const [, bob, cleo] = phones = [await phone(browser, 'Ada'), await phone(browser, 'Bob'), await phone(browser, 'Cleo')];
+  await place(cleo.page, 'library');
+  const page = await openGame(cleo.page, 'expo');
+  const favorite = page.locator('.avrana-act button').last();
+  await favorite.focus();
+  await post(bob, 'suggest', { game: 'expo' });
+  await expect(page.locator('[data-suggested]')).toHaveText('Bob suggested it. No approvals yet.');
+  await expect(favorite).toBeFocused();
 });
 
 test('a quiet phone keeps its suggestion, marked away; leaving takes it along', async ({ browser, request }) => {

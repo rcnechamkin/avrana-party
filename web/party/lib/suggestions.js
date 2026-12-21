@@ -119,7 +119,7 @@ export function drawSuggestions(ul, items) {
 }
 
 /** One listener for every suggestion control under `root`. `client`: the Party client; `say(text)`: where
- * a refusal is read; `after(el)`: where focus goes when the control it was on is gone. */
+ * a refusal is read; `after(el)`: where focus goes when the control it was on is gone or can no longer be used. */
 export function wireSuggestions(root, { client, say, after = () => {} }) {
   let busy = false;
   root.addEventListener('click', async (event) => {
@@ -134,6 +134,7 @@ export function wireSuggestions(root, { client, say, after = () => {} }) {
     busy = false;
     if (!res.ok) say(res.error === 'offline' || res.status >= 500 || !res.message
       ? 'Couldn’t reach the Party. Check the Wi-Fi and try again.' : res.message);
-    if (focused && !button.isConnected && (!document.activeElement || document.activeElement === document.body)) after(button);
+    const now = document.activeElement;
+    if (focused && (!button.isConnected || button.disabled) && (!now || now === document.body || now === button)) after(button);
   });
 }
