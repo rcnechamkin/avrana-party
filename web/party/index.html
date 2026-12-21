@@ -125,6 +125,15 @@
         <p class="text-body"><a class="avrana-textlink" href="doorway/">Check for the full version</a></p>
       </section>
 
+      <!-- Next-game suggestions (AVR-88; proposals.next_suggestions, off by default): what people here
+           would like next, by name. Advice: the Host chooses, from a game's own page as always. -->
+      <section id="next-up" class="mt-6" aria-labelledby="next-h" hidden>
+        <h2 id="next-h" class="avrana-group-h" tabindex="-1">Suggested next</h2>
+        <p id="next-sub" class="avrana-sub mb-3"></p>
+        <ol id="next-list" class="avrana-group avrana-roster avrana-suggest" aria-labelledby="next-h"></ol>
+        <p id="next-last" class="avrana-sub mt-2 empty:hidden"></p>
+      </section>
+
       <button id="home-name" type="button" class="btn btn-primary btn-block mt-6" hidden><span data-icon="user-round-pen"></span>Choose your name</button>
 
       <!-- What else suits the people here, and what was played recently. A cover opens its facts in

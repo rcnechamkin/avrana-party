@@ -185,6 +185,11 @@ export function createPartyClient({ fetch = globalThis.fetch.bind(globalThis), b
     /** PROPOSAL home_in_round (AVR-703): look at Party Home during a round, and go back to it. */
     visitHome: () => act('home/visit', {}),
     backToGame: () => act('home/back', {}),
+    /** AVR-88: this member's one suggestion for the next game, and their approval of someone else's.
+     * Advice only; no if_version, since each names what it is about and moves nothing. */
+    suggest: (game) => act('suggest', { game }),
+    withdrawSuggestion: () => act('suggest/withdraw', {}),
+    approveSuggestion: (suggestion, approve) => act('suggest/approve', { suggestion, approve }),
     /** The person's own opt back in after Leave: the only way back (an automatic join is refused). */
     async reconnect(name, avatar) {
       const res = await act('reconnect', { name, avatar });

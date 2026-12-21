@@ -514,6 +514,7 @@
   .avrana-act > .btn:not(.btn-square) { flex: 1 1 9rem; }
   .avrana-act > .btn[aria-disabled="true"] { opacity: 0.55; cursor: progress; }
   .avrana-act > .wait { flex: 1 1 9rem; display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; overflow-wrap: anywhere; }
+  .avrana-act.with-next > .wait { flex-basis: 100%; }
   .avrana-act > .wait > .avrana-icon { flex: none; margin-top: 0.125rem; color: var(--color-muted); }
   .avrana-helper { margin: 0; color: var(--color-muted); font-size: var(--text-supporting); }
   .avrana-detail > .avrana-list { margin-top: 0.5rem; border-top: 1px solid var(--color-line); }
@@ -881,6 +882,23 @@
   .avrana-roster .mode { color: var(--color-warning); }
   .avrana-roster li[data-away] .avrana-avatar { opacity: 0.45; filter: grayscale(1); }
   .avrana-roster .hand { flex: none; min-height: 44px; border-radius: var(--radius-button); }
+  /* Next-game suggestions (AVR-88): the roster's rows, with a title and an Approve that is on or off (a
+     tick, a fill and aria-pressed, never colour alone; its word does not change). At a large text size
+     the control goes under the words instead of squeezing them. */
+  .avrana-suggest { margin: 0; padding-block: 0; list-style: none; }
+  .avrana-suggest[hidden] { display: none; }
+  .avrana-suggest > li { flex-wrap: wrap; }
+  .avrana-suggest .line { flex: 1 1 7rem; }
+  .avrana-suggest .thumb { flex: none; width: 48px; }
+  .avrana-suggest .who > a { min-width: 2.75rem; }
+  .avrana-suggest .btn { flex: 0 1 auto; max-width: 100%; margin-left: auto; padding-inline: 16px; min-height: 44px; border-radius: var(--radius-button); }
+  .avrana-suggest-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.375rem 0.5rem; }
+  .avrana-suggest-form[hidden] { display: none; }
+  .avrana-suggest-form > label { grid-column: 1 / -1; }
+  .avrana-suggest-form > * { min-height: 2.75rem; width: 100%; }
+  .avrana-suggest-form > label { min-height: 0; }
+  .avrana-approve .tick { display: none; }
+  .avrana-approve[aria-pressed="true"] .tick { display: block; }
   .avrana-quiet-row { display: flex; justify-content: center; margin-top: 1.5rem; }
   .avrana-quiet { min-height: 44px; padding: 0 1rem; color: var(--color-stone); font-size: var(--text-body); background: none; border: 0; cursor: pointer; }
   .avrana-quiet:hover { color: var(--color-cream); }
@@ -1113,6 +1131,9 @@
 /* A plain button is an outline you can see is pressable; the filled one is the region's main action. */
 .btn:not(.btn-primary, .btn-ghost, .btn-outline, :disabled) { background: transparent; border-color: var(--color-control); }
 /* A field's edge is what says it can be typed in: 3:1 like every other control (daisyUI's own is fainter). */
+/* Approved (AVR-88), after DaisyUI, whose own pressed button is a dark one on a dark row. */
+.avrana-suggest-form > .select { border: 1px solid var(--color-control); border-radius: var(--radius-button); }
+.avrana-approve[aria-pressed="true"] { background: var(--color-select); border-color: var(--color-base-content); }
 .input, .select, .file-input { font-size: 1rem; border-color: var(--color-control); }
 .input:focus-within, .input:focus, .select:focus, .file-input:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* The Library's two square controls are edged like the field beside them: one row of controls. */

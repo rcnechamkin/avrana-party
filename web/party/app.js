@@ -38,6 +38,7 @@ import { createDeviceChecker, deviceRequirements } from './lib/device-check.js';
 import { LIMITED, blockedGames, limitedNotice, modeOf, seatChoice } from './lib/limited.js';
 import { VIEW_NAMES, arrange, consequence, filterLabel, fitLine, fitShort, homeShelves, seatsMark, seatsPhrase, stageLine, viewOf } from './lib/library.js';
 import { PAGES, backWord, chatOffered, gameOf, hostLine, pageOf, pageTitle, partyTabLabel, presenceLabel, presenceLine, startTab, unreadMark } from './lib/frame.js';
+import { drawSuggestions, byWords, approvalWords, approveButton, lastWords, roundInTheWay, suggestButton, suggestMode, suggestionItem, suggestionRows, suggestionsOn, wireSuggestions, withdrawButton } from './lib/suggestions.js';
 import { LOST_AFTER_MS, awayHost, briefLine, fineLine, hostNote, hostPassed, linkState, linkWords, offLine, troubles } from './lib/states.js';
 
 const $ = (id) => document.getElementById(id);
@@ -296,7 +297,10 @@ function detailNodes(entry, people) {
   const label = result.outcome === 'watch' ? 'Watch' : 'Play';
   const view = state.partyMode ? party.view() : null;
   const mode = view ? tileMode(game, view) : null;
-  const action = mode ? partyAction(game, mode, view.members.find((m) => m.host))
+  const inRound = roundInTheWay(view);          // AVR-88: a member in a round is offered no other Play
+  const next = note && note.kind === 'off' ? null : suggestMode(game, view, state.catalog);
+  const action = inRound && (!mode || mode.kind === 'starting') ? roundLine(inRound)
+    : mode ? partyAction(game, mode, view.members.find((m) => m.host))
     : running && fits
     ? h('a', { class: 'btn btn-primary', href: target, onclick: remember }, icon(label === 'Watch' ? 'eye' : 'play'), label)
     : running
@@ -327,11 +331,52 @@ function detailNodes(entry, people) {
     mode && note && note.kind === 'off' ? h('p', { class: 'avrana-line warn', 'data-note': note.kind }, icon(note.icon), h('span', { text: note.text })) : null,
     installed ? h('div', { class: 'grid gap-1' }, chipFor(result), why ? h('p', { class: 'why m-0', text: why }) : null) : null,
     live ? h('p', { class: 'avrana-line quiet', text: live }) : null,
-    h('div', { class: 'avrana-act', 'data-sync': 'list' }, action, favButton(game)),
+    h('div', { class: next ? 'avrana-act with-next' : 'avrana-act', 'data-sync': 'list' }, action, suggestControl(next, game), favButton(game)),
+    suggestLine(next, game, view),
     helper ? h('p', { class: 'avrana-helper', text: helper }) : null,
     ob ? h('ul', { class: 'avrana-list' }, h('li', {}, h('button', { type: 'button', 'data-rules': game.id, 'aria-haspopup': 'dialog',
       onclick: () => openRules(game, ob) }, icon('book-open'), h('span', { text: 'How to play' }), h('span', { class: 'val' }, icon('chevron-right'))))) : null,
   ].filter(Boolean);
+}
+
+// ---- next-game suggestions (AVR-88; proposals.next_suggestions, off by default) -----------------
+
+/** Instead of Play, for a member while the Party is in a round: what is on. */
+function roundLine(id) {
+  const on = partyGame(state.catalog, id);
+  return h('p', { class: 'wait', 'data-round': '' }, icon('users'), h('span', {}, `The Party is playing ${on ? on.name : 'a game'}.`));
+}
+
+/** A member's one control for a title: suggest it, take that back, or approve someone else's. */
+function suggestControl(next, game) {
+  if (!next) return null;
+  return next.kind === 'suggest' ? suggestButton(next.game, game.name)
+    : next.kind === 'mine' ? withdrawButton(next.row, 'Remove suggestion') : approveButton(next.row);
+}
+
+/** What is known about this title as the next one, for everyone, the Host included. */
+function suggestLine(next, game, view) {
+  if (next && next.kind === 'suggest') {
+    return next.replaces ? h('p', { class: 'avrana-helper', text: `This replaces your suggestion, ${next.replaces}.` }) : null;
+  }
+  const row = suggestionRows(view, state.catalog).find((r) => r.game.id === game.id);
+  return row ? h('p', { class: 'avrana-helper', 'data-suggested': '', text: `${byWords(row)}. ${approvalWords(row.approvals)}.` }) : null;
+}
+
+/** Home's list, for everyone here. The title leads to its page, where the Host's own Start is. */
+function renderNextUp(view) {
+  const rows = suggestionRows(view, state.catalog), last = suggestionsOn(view) ? lastWords(view, state.catalog) : '';
+  const hide = !rows.length && !last;
+  if (hide && $('next-up').contains(document.activeElement)) titleEl().focus({ preventScroll: true });
+  $('next-up').hidden = hide;
+  if (hide) { $('next-list').replaceChildren(); return; }
+  const host = view.members.find((m) => m.host);
+  $('next-sub').textContent = view.me.host ? 'You choose what’s next. These are only suggestions.'
+    : host ? `${host.name} chooses what’s next.` : '';
+  $('next-list').hidden = !rows.length;
+  drawSuggestions($('next-list'), rows.map((r) => suggestionItem(r, { link: gameLink(r.game),
+    lead: h('span', { class: 'thumb', 'aria-hidden': 'true' }, tileCover(r.game, null, '', true)) })));
+  $('next-last').textContent = last;
 }
 
 // ---- Party mode (ADR 0011: one party, one place, the host moves it) ---------------------------
@@ -473,6 +518,10 @@ function homeVisit(view) {
   renderParty(view);
   $('home-top').hidden = true;
   $('k2-title').textContent = gameName(view);
+  if (suggestionsOn(view) && state.entries) {   // a game's facts, open on its page or in place, follow the list
+    renderDetail(state.entries, view.members.length);
+    if (state.preview) renderPreview(state.entries, view.members.length);
+  }
   return true;
 }
 $('k2-back').addEventListener('click', async () => {
@@ -812,6 +861,7 @@ function renderParty(view) {
   sync($('party-members'), people.map((m) => personRow({ ...m, limited: limited.has(m.id) }, hands)));
   renderHome();
   renderBar();
+  renderNextUp(view);
   const s = view.session;
   const result = me && s && s.result_summary;
   $('party-result').hidden = !result;
@@ -1626,6 +1676,7 @@ function previewNodes(entry, people) {
   const fit = view && view.me ? fitShort(game, people) : null;
   const screen = screenText(game), how = howText(game);
   const installed = Boolean(game.installed && game.entry);
+  const next = note && note.kind === 'off' ? null : suggestMode(game, view, state.catalog);
   const [mark, words] = DEVICE[result.outcome] || DEVICE.unknown;
   const why = installed ? explain(result, state.catalog.labels || {}) : '';
   return [
@@ -1642,8 +1693,9 @@ function previewNodes(entry, people) {
     installed ? h('p', { class: 'avrana-device', 'data-fit': result.outcome }, h('span', { class: 'well' }, icon(mark)),
       h('span', {}, h('span', { text: words }), why ? h('span', { class: 'why', text: why }) : null)) : null,
     note ? h('p', { class: 'avrana-line warn', 'data-note': note.kind }, icon(note.icon), h('span', { text: note.text })) : null,
-    h('div', { class: 'acts', 'data-sync': 'list' }, selectButton(mode),
+    h('div', { class: 'acts', 'data-sync': 'list' }, selectButton(mode), suggestControl(next, game),
       ob ? h('button', { type: 'button', class: 'btn btn-outline', 'data-rules': game.id, 'aria-haspopup': 'dialog', onclick: () => openRules(game, ob) }, 'How to play') : null),
+    suggestLine(next, game, view),
     h('a', { class: 'avrana-textlink more', 'data-game': game.id, ...gameLink(game) }, `More about ${game.name}`),
   ].filter(Boolean);
 }
@@ -1947,6 +1999,14 @@ function syncPresence() {
 }
 const departure = createDeparture(storage);
 const party = createPartyClient({ onView: onPartyView, onLink, departure });
+wireSuggestions($('content'), { client: party, say: (text) => {
+  $('party-note').textContent = text;
+  if (text) $('content').scrollTop = 0;          // the reason is at the top of the page, in sight
+}, after: (was) => {                              // the control changed its words: focus goes to what took its place
+  const place = was.dataset.suggest === 'withdraw' && state.page === 'home' && !state.preview ? null
+    : (state.page === 'game' ? $('game-detail') : $('home-preview')).querySelector('[data-suggest]');
+  (place || ($('next-up').hidden || state.page !== 'home' ? titleEl() : $('next-h'))).focus({ preventScroll: true });
+} });
 const gameOrigins = createGameOrigins();
 const goingWatch = createGoingWatchdog({ retry: goToRound, giveUp: () => goingStuck(true) });
 $('going-retry').onclick = () => {

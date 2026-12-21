@@ -11,6 +11,7 @@ import { createPartyChat, systemText } from './party-chat.js';
 import { locationOf, partyGame, roster } from './party-mode.js';
 import { unreadMark } from './frame.js';
 import { leaveWords } from './states.js';
+import { drawSuggestions, lastWords, suggestable, suggestionItem, suggestionRows, suggestionsOn, wireSuggestions } from './suggestions.js';
 import { originAllows } from './bridge.js';
 import { PREF_KEY, createLearner, createWatcher, fabHidden, lastInput, livePads, padLine, parsePref } from './controller.js';
 import { ACTION_WORDS, LONG_PRESS_MS, POSITION_KEY, PROTOCOL, SLOP, actions, buttonLabel, connectionLine, exitOffered,
@@ -266,12 +267,43 @@ function render() {
   $('chat').hidden = state.tab !== 'chat';
   $('chat-form').hidden = state.tab !== 'chat';
   $('layer-people-list').replaceChildren(...roster(view).map(personItem));
+  renderNext(view);
   renderHost(view);
   renderLeave(view);
   renderExit(view);
   $('layer-home').hidden = !(view.proposals || []).includes('home_in_round') || !['game', 'results'].includes(loc.at);
   renderPad();
 }
+
+/** Next-game suggestions (AVR-88), during a round too. A phone's own choice in the list of titles is left
+ * alone while the titles are the same: other people's approvals arrive while it is open. Over a game page
+ * of another origin the page could cover this frame, and all a lure could cost is an approval. */
+function renderNext(view) {
+  const on = suggestionsOn(view);
+  $('layer-next').hidden = !on;
+  if (!on) return;
+  const rows = suggestionRows(view, state.catalog), titles = suggestable(view, state.catalog), mine = rows.find((r) => r.mine);
+  const host = view.members.find((m) => m.host);
+  $('layer-next-sub').textContent = view.me.host ? 'You choose what’s next.' : host ? `${host.name} chooses what’s next.` : '';
+  drawSuggestions($('layer-next-list'), rows.map((r) => suggestionItem(r)));
+  $('layer-next-last').textContent = lastWords(view, state.catalog);
+  $('layer-next-form').hidden = !titles.length;
+  const pick = $('layer-next-pick'), key = JSON.stringify([titles, mine ? mine.core : null]);
+  if (pick.dataset.key !== key) {
+    const was = pick.value;
+    pick.dataset.key = key;
+    pick.replaceChildren(...(mine ? [] : [h('option', { value: '', text: 'Choose a game' })]),   // never a title nobody picked
+      ...titles.map((t) => h('option', { value: t.id, text: t.name })));
+    pick.value = titles.some((t) => t.id === was) ? was : mine ? mine.core : '';
+  }
+  const change = Boolean(mine) && pick.value !== mine.core;
+  $('layer-next-go').dataset.id = pick.value;
+  $('layer-next-go').textContent = change ? 'Change' : 'Suggest';
+  $('layer-next-go').disabled = !pick.value || (Boolean(mine) && !change);
+}
+$('layer-next-pick').addEventListener('change', () => render());
+wireSuggestions($('layer-next'), { client, say: (text) => { $('layer-next-note').textContent = text; },
+  after: () => $('layer-next-h').focus({ preventScroll: true }) });
 
 function renderHost(view) {
   const offered = actions(view, { crossOrigin: Boolean(state.crossOrigin) });
